@@ -4,6 +4,8 @@
 
 import * as pty from 'node-pty';
 import { EventEmitter } from 'events';
+import { execSync } from 'child_process';
+import { readFileSync, existsSync } from 'fs';
 import { ToolType } from '../types';
 
 export interface PTYManagerOptions {
@@ -21,6 +23,46 @@ export class PTYManager extends EventEmitter {
     this.options = options;
   }
 
+  /** Resolve command path and determine how to execute it */
+  private resolveCommand(toolType: string, debug: boolean): { cmd: string; args: string[] } {
+    try {
+      // Try to find the command using 'which'
+      const fullPath = execSync(`which ${toolType}`, { encoding: 'utf8' }).trim();
+
+      if (debug) {
+        console.error(`[debug] Resolved ${toolType} to: ${fullPath}`);
+      }
+
+      // Check if it's a Node.js script by reading the shebang
+      if (existsSync(fullPath)) {
+        try {
+          const firstLine = readFileSync(fullPath, 'utf8').split('\n')[0];
+          if (firstLine.includes('node')) {
+            if (debug) {
+              console.error(`[debug] Detected Node.js script, using 'node' to execute`);
+            }
+            // Execute via node
+            return { cmd: 'node', args: [fullPath] };
+          }
+        } catch (readError) {
+          // If we can't read the file, fall through to direct execution
+          if (debug) {
+            console.error(`[debug] Could not read shebang, will try direct execution`);
+          }
+        }
+      }
+
+      // Use the resolved full path
+      return { cmd: fullPath, args: [] };
+    } catch (error) {
+      // 'which' failed, try direct execution
+      if (debug) {
+        console.error(`[debug] 'which' failed, will try direct execution of ${toolType}`);
+      }
+      return { cmd: toolType, args: [] };
+    }
+  }
+
   /** Start the child process with PTY */
   start(): void {
     const { toolType, toolArgs, debug } = this.options;
@@ -35,7 +77,15 @@ export class PTYManager extends EventEmitter {
     }
 
     try {
-      this.ptyProcess = pty.spawn(toolType, toolArgs, {
+      // Resolve how to execute the command
+      const { cmd, args } = this.resolveCommand(toolType, debug);
+      const allArgs = [...args, ...toolArgs];
+
+      if (debug) {
+        console.error(`[debug] Executing: ${cmd} ${allArgs.join(' ')}`);
+      }
+
+      this.ptyProcess = pty.spawn(cmd, allArgs, {
         name: 'xterm-256color',
         cols,
         rows,
