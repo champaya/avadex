@@ -1,0 +1,37 @@
+{
+  "name": "avadex",
+  "version": "0.1.0",
+  "description": "CLI avatar tool for codex and Claude Code - visualize AI state with animated avatars",
+  "main": "dist/index.js",
+  "bin": {
+    "avatar": "./bin/avatar.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node bin/avatar.js",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "cli",
+    "avatar",
+    "codex",
+    "claude",
+    "terminal",
+    "pty"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "node-pty": "^1.0.0",
+    "strip-ansi": "^7.1.0",
+    "string-width": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
